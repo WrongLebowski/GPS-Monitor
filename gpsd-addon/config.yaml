@@ -1,0 +1,15 @@
+name: "GPSD"
+description: "gpsd server for the USB GPS receiver (u-blox 7). Used by the GPSD integration."
+version: "1.0.5"
+slug: "gpsd"
+arch:
+  - aarch64
+  - amd64
+startup: "services"
+boot: "auto"
+init: false
+uart: true
+options:
+  device: "/dev/serial/by-id/usb-u-blox_AG_-_www.u-blox.com_u-blox_7_-_GPS_GNSS_Receiver-if00"
+schema:
+  device: "device(subsystem=tty)"

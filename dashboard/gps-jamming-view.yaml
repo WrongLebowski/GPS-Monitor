@@ -1,0 +1,79 @@
+# Home Assistant dashboard view for the GPS Jamming Monitor.
+# Add it via: dashboard → pencil → ⋮ → Raw configuration editor,
+# and paste this as a new item under `views:`.
+title: GPS jamming
+path: gps-jamming
+icon: mdi:satellite-variant
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Now
+        icon: mdi:satellite-variant
+      - type: tile
+        entity: sensor.gps_jamming_state
+        name: Jamming state
+      - type: tile
+        entity: binary_sensor.gps_interference
+        name: Interference
+      - type: tile
+        entity: sensor.gps_jamming_indicator
+        name: Jamming indicator
+      - type: tile
+        entity: sensor.gps_noise_level
+        name: Noise level
+      - type: tile
+        entity: sensor.gps_agc
+        name: AGC
+      - type: tile
+        entity: sensor.gps_antenna
+        name: Antenna
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Jamming flags over time
+        icon: mdi:chart-timeline-variant
+      - type: history-graph
+        title: Last 24 hours
+        hours_to_show: 24
+        grid_options:
+          columns: full
+        entities:
+          - entity: sensor.gps_jamming_state
+            name: Jamming state
+          - entity: binary_sensor.gps_interference
+            name: Interference
+          - entity: sensor.gps_jamming_indicator
+            name: Jamming indicator
+          - entity: sensor.gps_noise_level
+            name: Noise level
+      - type: statistics-graph
+        title: Last 30 days (hourly max)
+        days_to_show: 30
+        period: hour
+        stat_types: [max, mean]
+        chart_type: line
+        grid_options:
+          columns: full
+        entities:
+          - entity: sensor.gps_jamming_indicator
+            name: Jamming indicator
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: Jamming events
+        icon: mdi:format-list-bulleted
+      - type: logbook
+        title: State changes (last 30 days)
+        hours_to_show: 720
+        grid_options:
+          columns: full
+        target:
+          entity_id:
+            - sensor.gps_jamming_state
+            - binary_sensor.gps_interference
+            - sensor.gps_antenna

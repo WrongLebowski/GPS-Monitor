@@ -1,0 +1,13 @@
+{
+  "domain": "gps_jamming",
+  "name": "GPS Jamming Monitor",
+  "codeowners": ["@WrongLebowski"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/WrongLebowski/GPS-Monitor",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/WrongLebowski/GPS-Monitor/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

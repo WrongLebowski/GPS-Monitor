@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "GPS Jamming Monitor",
+        "description": "Connect to the gpsd server that owns the u-blox GPS receiver.",
+        "data": {
+          "host": "gpsd host",
+          "port": "gpsd port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to gpsd.",
+      "no_device": "gpsd is running but has no GPS receiver attached.",
+      "not_ublox": "The receiver did not answer a u-blox MON-HW poll."
+    },
+    "abort": {
+      "already_configured": "This gpsd server is already configured."
+    }
+  }
+}
