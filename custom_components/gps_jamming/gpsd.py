@@ -95,6 +95,8 @@ async def async_gpsd_session(
                 line = await asyncio.wait_for(reader.readline(), remaining)
             except asyncio.TimeoutError:
                 break
+            except ValueError as err:  # line longer than the stream limit
+                raise GpsdError(f"Oversized line from gpsd: {err}") from err
             if not line:
                 break
             text = line.decode(errors="ignore").strip()
@@ -111,9 +113,8 @@ async def async_gpsd_session(
 
             if path and not sent:
                 for hexdata in to_send:
-                    writer.write(
-                        f'?DEVICE={{"path":"{path}","hexdata":"{hexdata}"}};\n'.encode()
-                    )
+                    command = json.dumps({"path": path, "hexdata": hexdata})
+                    writer.write(f"?DEVICE={command};\n".encode())
                 await writer.drain()
                 sent = True
                 if not want_mon_hw:

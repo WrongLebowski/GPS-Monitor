@@ -22,6 +22,5 @@ class GpsJammingEntity(CoordinatorEntity[GpsJammingCoordinator]):
             identifiers={(DOMAIN, entry.entry_id)},
             name="GPS",
             manufacturer="u-blox",
-            model="u-blox 7 interference monitor (via gpsd)",
-            configuration_url=None,
+            model="u-blox interference monitor (via gpsd)",
         )

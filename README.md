@@ -28,7 +28,7 @@ Besides giving your location, a u-blox GPS chip can tell when something nearby i
 
 - A **u-blox** receiver that supports `UBX-MON-HW` and `UBX-CFG-ITFM` (tested on a **u-blox 7** USB puck).
 - **gpsd** reachable over TCP, either the included add-on or any gpsd server.
-- Home Assistant **2025.x or newer** (tested on 2026.11).
+- A 2025 or later Home Assistant release (tested on 2026.11).
 
 ## Installation (step by step)
 
@@ -164,4 +164,10 @@ Sessions time out after 8 s. A failure marks entities unavailable until the next
 - To change the thresholds, edit the CFG-ITFM payload in both `const.py` and `gpsd-addon/run.sh`, and recompute the UBX checksum.
 
 ## Changelog
+- **1.0.1** (2026-11-27): gpsd client handles oversized lines and JSON-escapes the device path; config flow validates the port; add-on 1.0.6 no longer stops if the startup CFG-ITFM send fails. Added the MIT license.
 - **1.0.0** (2026-11-27): first release. Jamming state, interference, jamming indicator, noise, AGC and antenna entities; `gps_jamming_state_changed` event; gpsd add-on 1.0.5; dashboard view.
+
+## License
+
+[MIT](LICENSE) © 2026 WrongLebowski
+

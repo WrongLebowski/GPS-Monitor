@@ -1,6 +1,6 @@
 name: "GPSD"
 description: "gpsd server for the USB GPS receiver (u-blox 7). Used by the GPSD integration."
-version: "1.0.5"
+version: "1.0.6"
 slug: "gpsd"
 arch:
   - aarch64
