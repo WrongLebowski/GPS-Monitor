@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 from .const import ANTENNA_POWER, ANTENNA_STATES, JAMMING_STATES, UBX_MON_HW_POLL
 
+# With "raw":1, gpsd echoes binary receiver packets as lowercase hex strings.
+# A MON-HW packet starts with sync chars b5 62, class 0x0a, id 0x09.
 _MON_HW_RE = re.compile(r"b5620a09[0-9a-f]+")
 
 
@@ -32,12 +34,15 @@ class MonHw:
 
 def parse_mon_hw(packet: bytes) -> MonHw:
     """Decode a full UBX-MON-HW packet (sync chars through checksum)."""
+    # Frame layout: sync(2) class(1) id(1) length(2, little-endian) payload checksum(2)
     if len(packet) < 8 or packet[:4] != b"\xb5\x62\x0a\x09":
         raise GpsdError("Not a MON-HW packet")
     length = packet[4] | (packet[5] << 8)
     payload = packet[6 : 6 + length]
+    # Byte 45 (jamInd) is the last field we read, so need at least 46 bytes.
     if len(payload) < 46 or len(payload) != length:
         raise GpsdError(f"Truncated MON-HW payload ({len(payload)} of {length} bytes)")
+    # UBX 8-bit Fletcher checksum over class, id, length and payload.
     ck_a = ck_b = 0
     for byte in packet[2 : 6 + length]:
         ck_a = (ck_a + byte) & 0xFF
@@ -45,9 +50,10 @@ def parse_mon_hw(packet: bytes) -> MonHw:
     if packet[6 + length : 8 + length] != bytes((ck_a, ck_b)):
         raise GpsdError("MON-HW checksum mismatch")
 
-    noise = int.from_bytes(payload[16:18], "little")
-    agc = int.from_bytes(payload[18:20], "little")
-    code = (payload[22] >> 2) & 0x03
+    # Payload offsets from the u-blox 7 protocol spec (UBX-MON-HW).
+    noise = int.from_bytes(payload[16:18], "little")  # noisePerMS
+    agc = int.from_bytes(payload[18:20], "little")  # agcCnt, 0..8191
+    code = (payload[22] >> 2) & 0x03  # flags bits 2-3: jammingState
     return MonHw(
         jamming_state_code=code,
         jamming_state=JAMMING_STATES[code],
@@ -88,6 +94,8 @@ async def async_gpsd_session(
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     try:
+        # Subscribe with raw=1 so gpsd forwards the receiver's binary UBX replies
+        # as hex. gpsd answers with a DEVICES line listing attached receivers.
         writer.write(b'?WATCH={"enable":true,"raw":1};\n')
         await writer.drain()
         while (remaining := deadline - loop.time()) > 0:
@@ -111,6 +119,8 @@ async def async_gpsd_session(
                 else:
                     break  # gpsd is up but no receiver attached
 
+            # Once the receiver path is known, send the UBX commands through
+            # gpsd's ?DEVICE passthrough, which writes the bytes to the receiver.
             if path and not sent:
                 for hexdata in to_send:
                     command = json.dumps({"path": path, "hexdata": hexdata})
@@ -121,10 +131,12 @@ async def async_gpsd_session(
                     await asyncio.sleep(0.5)  # give gpsd time to forward it
                     break
 
+            # Scan the incoming lines for the MON-HW reply to our poll.
             if want_mon_hw and sent:
                 match = _MON_HW_RE.search(text)
                 if match:
                     hexstr = match.group(0)
+                    # Trim to an even length so bytes.fromhex() accepts it.
                     try:
                         result = parse_mon_hw(bytes.fromhex(hexstr[: len(hexstr) // 2 * 2]))
                     except (GpsdError, ValueError):

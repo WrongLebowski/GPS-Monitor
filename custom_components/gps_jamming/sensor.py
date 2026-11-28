@@ -26,6 +26,7 @@ from .gpsd import MonHw
 class GpsJammingSensorDescription(SensorEntityDescription):
     """Describes a GPS jamming sensor."""
 
+    # Pulls this sensor's value out of the decoded MON-HW data.
     value_fn: Callable[[MonHw], Any]
 
 
@@ -97,6 +98,8 @@ class GpsJammingSensor(GpsJammingEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
+        # Only the main jamming-state sensor carries the full snapshot, so
+        # automations can read every value from one entity.
         if self.entity_description.key != "jamming_state":
             return None
         d = self.coordinator.data

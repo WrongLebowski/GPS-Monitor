@@ -38,10 +38,13 @@ class GpsJammingCoordinator(DataUpdateCoordinator[MonHw]):
         )
         self.host: str = entry.data[CONF_HOST]
         self.port: int = entry.data[CONF_PORT]
+        # Receiver path reported by gpsd, e.g. /dev/ttyACM0 (shown as an attribute).
         self.device_path: str | None = None
+        # Jamming state from the previous poll, used to detect changes.
         self._last_state: str | None = None
 
     async def _async_update_data(self) -> MonHw:
+        """Poll the receiver once; raising UpdateFailed marks entities unavailable."""
         try:
             path, data = await async_gpsd_session(self.host, self.port, want_mon_hw=True)
         except GpsdError as err:
@@ -62,6 +65,8 @@ class GpsJammingCoordinator(DataUpdateCoordinator[MonHw]):
             except GpsdError as err:
                 _LOGGER.warning("Could not enable jamming monitor: %s", err)
 
+        # Log and fire a bus event on a state change (skipped on the first poll,
+        # when there's no previous state to compare against).
         if self._last_state is not None and data.jamming_state != self._last_state:
             log = _LOGGER.warning if data.jamming_state in ("warning", "critical") else _LOGGER.info
             log(
